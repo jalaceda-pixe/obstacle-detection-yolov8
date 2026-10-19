@@ -1,0 +1,8 @@
+# Versions used for training/evaluation on Google Colab (the live demo only needs ultralytics + opencv-python)
+ultralytics==8.4.177
+opencv-python>=4.8
+numpy
+matplotlib
+pandas
+pyyaml
+roboflow
