@@ -1,122 +1,102 @@
-# Vision-Based Obstacle Detection for an Autonomous 4WD Robot (Midterm)
+# Vision-Based Obstacle Detection for an Autonomous 4WD Robot (Final Project)
 
-A YOLOv8 Nano object detector that **sees and recognizes obstacles** from a camera and **simulates a steering decision** as text on the video feed. This is the vision part (Midterm) of a "Vision-Based Autonomous 4WD Robot" course project; motor control is reserved for the Final Project.
+An autonomous 4WD robot obstacle detection system powered by a **YOLOv8 Nano** object detector and an **Arduino Uno + L298N** motor driver. It detects household obstacles in real time from a camera feed, determines the steering zone, and drives the robot's motors.
 
 **Team Cramming** | BS CS 4B | Specialization: Obstacle Detection
 
-## Demo behavior
+## System Behavior & Demo
 
-The camera frame is split into three vertical zones (left, center, right). The center x-coordinate of each detected box decides the message:
+The camera frame is split into three vertical zones (left, center, right). The center x-coordinate of each detected bounding box determines the steering decision:
 
-| Situation | Overlay text | Color |
+| Situation | Decision | Overlay Color |
 |---|---|---|
 | Obstacle in the left third | `OBSTACLE LEFT -> STEER RIGHT` | Orange |
 | Obstacle in the right third | `OBSTACLE RIGHT -> STEER LEFT` | Orange |
 | Obstacle in the center third | `OBSTACLE CENTER -> STOP` (has priority) | Red |
 | No obstacle | `PATH CLEAR -> MOVE FORWARD` | Green |
 
-No motors are controlled at this stage; the output is text on the video only.
+### Hardware & Testing Documentation
 
-![Sample detections on test images](docs/figures/sample_detections.jpg)
+* **Demo Videos:**
+  * [Demo Video 1 (`demo-video-1.mp4`)](docs/documentation/demo-video-1.mp4)
+  * [Demo Video 2 (`demo-video-2.mp4`)](docs/documentation/demo-video-2.mp4)
+
+*(Tip: To make these videos play directly inside the README instead of linking to the file page, drag and drop the `.mp4` files into a GitHub Issue comment and paste the generated `user-attachments` links here.)*
+
+#### Arduino Uno & L298N Motor Driver Wiring
+
+| Overview | Pin Layout |
+|---|---|
+| ![Arduino and L298N wiring 1](docs/documentation/arduino-l298n-wiring-01.jpg) | ![Arduino and L298N wiring 2](docs/documentation/arduino-l298n-wiring-02.jpg) |
+| ![Arduino and L298N wiring 3](docs/documentation/arduino-l298n-wiring-03.jpg) | ![Arduino and L298N wiring 4](docs/documentation/arduino-l298n-wiring-04.jpg) |
 
 ## Methodology
 
-1. **Dataset:** "Obstacle Detection" (v33) by *majorproject* on [Roboflow Universe](https://universe.roboflow.com/majorproject/obstacle-detection-g4wkd), licensed **CC BY 4.0**. The original dataset has 6 classes; the code keeps 5 (`Car`, `Cycle`, `Dog`, `Person`, `obstacle`) so that the project rule of 3 to 5 classes with at least 100 photos per class holds.
-2. **Re-split by source photo:** the source dataset had no test set, and its validation set had almost no `Cycle` or `obstacle` images. The images were regrouped by source photo (so no photo, or augmented copy of it, appears in two sets) and split about 70% / 15% / 15% into train / validation / test, stratified by class (seed 42). Polygon labels were converted to bounding boxes.
-3. **Model:** YOLOv8n (Ultralytics), pretrained on COCO and fine-tuned (transfer learning).
-4. **Training:** 30 epochs, image size 416, batch 16, AdamW (auto-selected, lr 0.001111), `mixup=0.1`, seed 42, on a Colab Tesla T4 GPU (about 14 minutes).
-5. **Evaluation:** best weights evaluated once on the held-out test set.
-6. **Demo:** `demo.py` runs the model on a webcam, a folder of images, or a video, and overlays the simulated decision text. Frames are stretch-resized to 416x416 (same as the training images).
+1. **Dataset:** Merged household object detection dataset (`household-object-detection/dataset/1`) filtered to 5 target classes: `Chair`, `Table`, `Box`, `Backpack`, and `Book`. Images without target labels were skipped (6,174 removed), keeping every class above 150 original images (`Chair` 358, `Table` 412, `Box` 201, `Backpack` 531, `Book` 798).
+2. **Data Splitting:** Re-split into train / validation / test sets to prevent data leakage: 1,962 train, 329 validation, and 329 test images.
+3. **Model:** YOLOv8n (`yolov8n.pt`, Ultralytics) fine-tuned via transfer learning (3,133,679 fused parameters, 8.6 GFLOPs).
+4. **Training:** 40 epochs, image size 416, batch size 16, `AdamW(lr=0.001111, momentum=0.9)` on a Google Colab Tesla T4 GPU (~13.3 minutes / 0.221 hours). Mosaic closed at epoch 31.
+5. **Hardware Control:** `robot_motors.ino` drives the 4WD chassis through an **Arduino Uno** and **L298N** dual H-bridge motor driver, paired with `demo.py` for live detection and zone-based steering logic.
 
-### Dataset summary
+### Dataset Distribution (Final Run)
 
-| Split | Images |
-|---|---|
-| Train (includes the dataset author's augmented copies) | 3,657 |
-| Validation | 258 |
-| Test | 258 |
-| **Total** | **4,173** |
+![Dataset distribution (Finals)](docs/figures/dataset-distribution-finals.png)
 
-Original (non-augmented) photos per class: Car 251, Cycle 414, Dog 436, Person 515, obstacle 330.
+## Results (Final Validation Set: 329 images, 524 instances)
 
-![Dataset distribution](docs/figures/dataset_distribution.jpg)
+| Class / Scope | Val Images | Instances | Precision | Recall | mAP50 | mAP50-95 |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| **All** | 329 | 524 | 0.890 | 0.667 | 0.781 | 0.618 |
+| **Chair** | 53 | 68 | 0.915 | 0.618 | 0.747 | 0.657 |
+| **Table** | 62 | 69 | 0.919 | 0.609 | 0.792 | 0.602 |
+| **Box** | 30 | 55 | 0.932 | 0.782 | 0.872 | 0.674 |
+| **Backpack** | 80 | 92 | 0.904 | 0.837 | 0.892 | 0.711 |
+| **Book** | 123 | 240 | 0.783 | 0.487 | 0.602 | 0.444 |
 
-## Results (test set: 258 images, 435 objects)
+* **Inference Speed (Tesla T4):** 0.3 ms preprocess, 1.7 ms inference, 1.4 ms postprocess per image.
 
-| Metric | Value |
-|---|---|
-| Precision | 0.873 |
-| Recall | 0.749 |
-| F1-score | 0.806 |
-| mAP50 | 0.854 |
-| mAP50-95 | 0.679 |
-
-| Class | Precision | Recall | mAP50 | mAP50-95 |
-|---|---|---|---|---|
-| Car | 0.843 | 0.683 | 0.822 | 0.615 |
-| Cycle | 0.947 | 0.943 | 0.973 | 0.786 |
-| Dog | 0.893 | 0.845 | 0.940 | 0.812 |
-| Person | 0.851 | 0.618 | 0.816 | 0.570 |
-| obstacle | 0.830 | 0.654 | 0.721 | 0.612 |
+![Training results (Finals)](docs/figures/training-result-finals.png)
 
 **Why mAP50 instead of accuracy?** Accuracy suits image classification. In object detection a model must decide what each object is, where it is, and how many there are, and there is no meaningful count of true negatives. mAP evaluates class correctness and box localization together, so it is the standard metric for detectors.
 
-![Confusion matrix](docs/figures/confusion_matrix.jpg)
+## Previous Stage (Midterm Reference)
 
-*The confusion matrix is computed at Ultralytics' default confidence of 0.001, so its background column is large.*
-
-![Training curves](docs/figures/training_curves.jpg)
+The midterm figures, notebook, and baseline detector (`Car`, `Cycle`, `Dog`, `Person`, `obstacle`) remain archived inside the repository for comparison:
+* Notebook: `notebooks/Midterm_Demo_Explained.ipynb`
+* Figures: `docs/figures/sample_detections.jpg`, `docs/figures/dataset_distribution.jpg`, `docs/figures/confusion_matrix.jpg`, `docs/figures/training_curves.jpg`
 
 ## Limitations
 
-- The model recognizes only the 5 trained classes; other objects (for example a cat) may be assigned to the closest class such as `Person` or `Dog`.
-- `obstacle` is the weakest class (its photos are visually varied, often large animals).
-- The dataset is moderately imbalanced, and part of the validation/test images are augmented variants of source photos.
-- Training images are web photographs, so performance on a robot camera or on photos shown on a screen can be lower.
-- Informal live tests used bright lighting and short distances only.
+- `Book` has the lowest recall (0.487) because small or clustered books are harder to detect at `imgsz=416`.
+- Training class imbalance (`Backpack`: 772 images vs. `Box`: 152 images) can affect confidence calibration.
+- Validation and training loss curves were still decreasing at epoch 40, indicating room for improvement with additional epochs.
+- The model only detects the 5 trained household classes; unseen obstacle types may be missed or misclassified.
 
-## Project structure
+## Project Structure
 
-```
+```text
 .
-├── demo.py                         # live webcam / image / video demo with decision overlay
-├── notebooks/
-│   └── Midterm_Demo_Explained.ipynb  # full pipeline (Colab) with explanations
+├── demo.py                             # live camera / image / video detection & steering logic
+├── robot_motors.ino                    # Arduino Uno + L298N motor control sketch
+├── requirements.txt                    # Python dependencies
+├── README.md
 ├── models/
-│   └── best.pt                     # trained YOLOv8n weights
-├── docs/
-│   └── figures/                    # result figures used in the report
-├── requirements.txt
-└── README.md
-```
-
-The dataset is not included (size and licensing). Download it from the Roboflow link above using Cell 2 of the notebook.
-
-## How to run
-
-**Live demo (laptop)**
-
-```bash
-pip install ultralytics opencv-python
-python demo.py --weights models/best.pt                 # webcam, press q to quit
-python demo.py --weights models/best.pt --images my_folder
-python demo.py --weights models/best.pt --conf 0.25 --hold 10 --debug
-```
-
-Useful options: `--conf` (confidence threshold, default 0.25), `--hold` (frames an obstacle is remembered, stops flicker), `--debug` (also shows weak detections), `--imgsz`, `--augment`, `--cam`, `--video`.
-
-**Reproduce training (Google Colab, GPU runtime)**
-
-1. Open `notebooks/Midterm_Demo_Explained.ipynb` in Colab and set the runtime to a GPU.
-2. In Cell 2, paste your own Roboflow API key (never commit a real key).
-3. Run the cells in order: 1, 2, 2D, 3, 4, 6, 7, 8.
-
-## Acknowledgements
-
-- Dataset: *Obstacle Detection* by majorproject, Roboflow Universe, CC BY 4.0.
-- Model and framework: [Ultralytics YOLOv8](https://github.com/ultralytics/ultralytics) (Jocher, Chaurasia and Qiu, 2023); pretrained COCO weights.
-- Libraries: PyTorch, OpenCV, NumPy, Matplotlib, Roboflow.
-
-## Next steps (Final Project)
-
-Integrate the detector with the 4WD chassis, motor driver and microcontroller; collect and label images from the robot's own camera; improve recall; and replace the text overlay with real motor commands.
+│   └── best.pt                         # final trained YOLOv8n weights
+├── notebooks/
+│   ├── Final_Training_Notebook.ipynb   # final training pipeline (Google Colab)
+│   └── Midterm_Demo_Explained.ipynb    # midterm training pipeline (Google Colab)
+└── docs/
+    ├── documentation/
+    │   ├── arduino-l298n-wiring-01.jpg
+    │   ├── arduino-l298n-wiring-02.jpg
+    │   ├── arduino-l298n-wiring-03.jpg
+    │   ├── arduino-l298n-wiring-04.jpg
+    │   ├── demo-video-1.mp4
+    │   └── demo-video-2.mp4
+    └── figures/
+        ├── dataset-distribution-finals.png
+        ├── training-result-finals.png
+        ├── confusion_matrix.jpg        # midterm archive
+        ├── dataset_distribution.jpg    # midterm archive
+        ├── sample_detections.jpg       # midterm archive
+        └── training_curves.jpg         # midterm archive
