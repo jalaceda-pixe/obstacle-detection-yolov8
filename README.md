@@ -23,7 +23,7 @@ The camera frame is split into three vertical zones (left, center, right). The c
 
 * **Demo Video 2:**
 
-  https://github.com/user-attachments/assets/PASTE-ID-2
+  [https://github.com/user-attachments/assets/PASTE-ID-2](https://github.com/user-attachments/assets/9db8a4e8-c45b-45ed-bf07-e95be6d5f2c5)
 
 *(Tip: To make these videos play directly inside the README instead of linking to the file page, drag and drop the `.mp4` files into a GitHub Issue comment and paste the generated `user-attachments` links here.)*
 
