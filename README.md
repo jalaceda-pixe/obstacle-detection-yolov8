@@ -17,9 +17,13 @@ The camera frame is split into three vertical zones (left, center, right). The c
 
 ### Hardware & Testing Documentation
 
-* **Demo Videos:**
-  * [Demo Video 1 (`demo-video-1.mp4`)](docs/documentation/demo-video-1.mp4)
-  * [Demo Video 2 (`demo-video-2.mp4`)](docs/documentation/demo-video-2.mp4)
+* **Demo Video 1:**
+
+ [ https://github.com/user-attachments/assets/PASTE-ID-1](https://github.com/user-attachments/assets/55782a43-497b-46ff-aff0-38484ae813af)
+
+* **Demo Video 2:**
+
+  https://github.com/user-attachments/assets/PASTE-ID-2
 
 *(Tip: To make these videos play directly inside the README instead of linking to the file page, drag and drop the `.mp4` files into a GitHub Issue comment and paste the generated `user-attachments` links here.)*
 
